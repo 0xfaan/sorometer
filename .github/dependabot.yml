@@ -12,3 +12,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    ignore:
+      # Its tag is a Rust version. CI pins the oldest one sorometer supports,
+      # which is raised by hand together with rust-version in Cargo.toml.
+      - dependency-name: dtolnay/rust-toolchain
