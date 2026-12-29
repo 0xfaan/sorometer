@@ -148,4 +148,37 @@ mod test {
         assert_eq!(token.balance(&vault.address), 0);
         assert_eq!(token.balance(&user), 1_000);
     }
+
+    #[test]
+    fn refuses_overdrafts_and_non_positive_amounts() {
+        let env = Env::default();
+        let (vault, token, user) = setup(&env, 1_000);
+        vault.deposit(&user, &100);
+
+        assert_eq!(
+            vault.try_withdraw(&user, &101),
+            Err(Ok(Error::InsufficientBalance))
+        );
+        assert_eq!(vault.try_deposit(&user, &0), Err(Ok(Error::InvalidAmount)));
+        assert_eq!(
+            vault.try_withdraw(&user, &-1),
+            Err(Ok(Error::InvalidAmount))
+        );
+        // Nothing moved.
+        assert_eq!(vault.balance(&user), 100);
+        assert_eq!(token.balance(&user), 900);
+    }
+
+    #[test]
+    fn balances_are_per_account() {
+        let env = Env::default();
+        let (vault, _, alice) = setup(&env, 1_000);
+        let bob = Address::generate(&env);
+        vault.deposit(&alice, &250);
+        assert_eq!(vault.balance(&bob), 0);
+        assert_eq!(
+            vault.try_withdraw(&bob, &1),
+            Err(Ok(Error::InsufficientBalance))
+        );
+    }
 }
