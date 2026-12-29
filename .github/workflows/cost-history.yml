@@ -1,0 +1,54 @@
+name: Cost history
+
+# On every push to main: profile the example contracts and append the report
+# to cost-history/history.json on the gh-pages branch, next to a page that
+# charts each call's instructions and fee over commits (#63).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time, in push order, so no entry is lost to a push race.
+concurrency:
+  group: cost-history
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  measure:
+    name: Measure the examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            examples
+      - uses: stellar/stellar-cli@v30.1.0
+      - name: Build the examples
+        working-directory: examples
+        run: stellar contract build
+      # Record the costs even when a budget check fails: the history is
+      # where a regression shows up.
+      - name: Run sorometer
+        id: sorometer
+        continue-on-error: true
+        uses: ./
+        with:
+          config: examples/sorometer.toml
+          output: cost-report.json
+      - name: The report was written
+        run: test -s cost-report.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cost-report
+          path: cost-report.json
