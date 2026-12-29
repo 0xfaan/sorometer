@@ -10,6 +10,7 @@ CI, the docs site, the example contracts and contributor tooling.
 | `.github/workflows/release.yml` | Release binaries for five targets and `SHA256SUMS`, and the crates published to crates.io, on a `v*` tag; a dry run of the builds on pull requests that change it |
 | `.github/workflows/security.yml` | `cargo audit` for the workspace and the examples |
 | `.github/workflows/malware-guard.yml`, `.github/scripts/malware-guard.sh` | Read-only scan of every pull request for known malware indicators |
+| `.github/workflows/cost-history.yml`, `.github/scripts/cost-history.py`, `.github/pages/cost-history/` | Cost history of the examples on `gh-pages`, charted per call over commits to `main` |
 | `.github/workflows/labeler.yml`, `.github/labeler.yml` | `module:*` labels on PRs |
 | `.github/workflows/issue-module-label.yml` | `module:*` label from the issue form's Module dropdown |
 | `examples/` | `counter`, `notes` and `vault` (cross-contract calls into a token) contracts, `sorometer.toml` and `budget.toml` |
