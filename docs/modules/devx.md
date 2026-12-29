@@ -6,7 +6,8 @@ CI, the docs site, the example contracts and contributor tooling.
 
 | Path | What it holds |
 |---|---|
-| `.github/workflows/ci.yml` | fmt, clippy and tests; example contracts built and profiled through the action; docs site build |
+| `.github/workflows/ci.yml` | fmt, clippy and tests; example contracts built and profiled through the action; docs site build; spell check with `typos` |
+| `.typos.toml` | `typos` allow-list for Soroban terms and intentional test fixtures |
 | `.github/workflows/release.yml` | Release binaries for five targets and `SHA256SUMS` on a `v*` tag; a dry run on pull requests that change it |
 | `.github/workflows/security.yml` | `cargo audit` for the workspace and the examples |
 | `.github/workflows/malware-guard.yml`, `.github/scripts/malware-guard.sh` | Read-only scan of every pull request for known malware indicators |
