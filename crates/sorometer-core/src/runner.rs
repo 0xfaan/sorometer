@@ -144,13 +144,20 @@ pub fn run(scenario: &Scenario) -> Result<Report, RunError> {
 fn outcome(call: &Call, failure: Option<String>) -> Outcome {
     match (call.expect, failure) {
         (Expect::Error, Some(message)) => match &call.expect_error {
-            Some(expected) if !message.contains(expected.as_str()) => Outcome::Error { message },
+            Some(expected) if !message.contains(expected.as_str()) => Outcome::Error {
+                message: format!("expected a failure containing `{expected}`, but got: {message}"),
+            },
             _ => Outcome::Ok,
         },
         (Expect::Ok, None) => Outcome::Ok,
         (Expect::Ok, Some(message)) => Outcome::Error { message },
         (Expect::Error, None) => Outcome::Error {
-            message: "expected the call to fail, but it succeeded".into(),
+            message: match &call.expect_error {
+                Some(expected) => {
+                    format!("expected a failure containing `{expected}`, but the call succeeded")
+                }
+                None => "expected the call to fail, but it succeeded".into(),
+            },
         },
     }
 }
