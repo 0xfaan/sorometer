@@ -8,6 +8,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Spell check job in CI using `typos` with an allow-list in `.typos.toml` for Soroban and project terms.
 - `advance_seconds` accepts durations such as `"2h"` or `"1d 12h"` as well as a number of seconds.
 - `sorometer compare --budget <file>` applies a budget file to two saved reports, like `run --budget`.
+- Calls accept `expect_error = "..."`: the call only passes if its failure message contains that text, so a scenario can't silently measure a different failure path. It implies `expect = "error"`.
 - Without `-c`, `sorometer run` looks for `sorometer.toml` in the current directory and each parent up to the repository root, and prints which file it used.
 - Budget caps accept unit strings: `B`/`KB`/`KiB`/`MB`/`MiB` for byte metrics, `stroops`/`XLM` (including fractional XLM) for `fee`, and `_`-separated integer strings for all metrics.
 - `sorometer run --max-headroom <pct>` warns when a measured value is below its budget cap (including `[calls."*"]` wildcard caps) by more than the configured percentage.
