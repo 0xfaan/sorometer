@@ -17,6 +17,9 @@
   svg text { fill: var(--muted); font-size: 11px; }
   svg .grid { stroke: var(--line); }
   svg .series { fill: none; stroke-width: 2; }
+  ul.legend { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  ul.legend li { display: flex; align-items: center; gap: 6px; }
+  ul.legend .swatch { width: 14px; height: 3px; border-radius: 2px; }
 </style>
 </head>
 <body>
@@ -116,7 +119,23 @@ function chart(title, metric, commits, names) {
 function render(commits) {
   const names = callNames(commits);
   const charts = document.getElementById("charts");
+  charts.appendChild(legend(names));
   charts.appendChild(chart("CPU instructions", "instructions", commits, names));
+  charts.appendChild(chart("Fee (stroops)", "fee", commits, names));
+}
+
+function legend(names) {
+  const list = document.createElement("ul");
+  list.className = "legend";
+  names.forEach((name, n) => {
+    const item = document.createElement("li");
+    const swatch = document.createElement("span");
+    swatch.className = "swatch";
+    swatch.style.background = COLORS[n % COLORS.length];
+    item.append(swatch, name);
+    list.appendChild(item);
+  });
+  return list;
 }
 
 load();
