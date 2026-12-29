@@ -23,6 +23,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - `examples/vault`: deposits and withdrawals of a Stellar Asset Contract token through a vault contract, so the examples measure cross-contract calls. `examples/sorometer.toml` profiles deposit, withdraw, a balance read and a refused withdrawal, and `examples/budget.toml` caps deposit and withdraw.
 
 ### Changed
+- The GitHub Action downloads and SHA-256-verifies the prebuilt release binary for the runner's OS and architecture when run from a release tag (`v*`), falling back to `cargo install` when unavailable.
 - Baseline checks suggest refreshing the baseline when a metric drops by more than twice the configured tolerance.
 - `sorometer --version` names the soroban-sdk it was built with: `sorometer 0.1.0 (soroban-sdk 30.0.0)`.
 - A baseline written by a newer sorometer, in a report format this version does not know, is refused with exit code 2 and a message saying which format it is, instead of being read with fields ignored. Library users get `Report::from_json` and `ReportError`.
