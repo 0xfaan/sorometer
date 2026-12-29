@@ -14,6 +14,8 @@ use crate::model::{Metric, Outcome, Report, METRICS};
 /// instructions = 2_000_000
 /// fee = 50_000
 /// ```
+///
+/// A `*` in a name matches any run of characters, as in `[calls."swap_*"]`.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Budget {
@@ -212,11 +214,37 @@ impl Budget {
         }
         Ok(Budget { calls })
     }
+
+    /// The caps for a call: its exact table if there is one, otherwise the
+    /// matching pattern with the most literal text (`"*"` has none, so it comes
+    /// last). `Err` holds two patterns that match equally well.
+    fn caps_for(&self, call: &str) -> Result<Option<&CallBudget>, (&str, &str)> {
+        if let Some(caps) = self.calls.get(call) {
+            return Ok(Some(caps));
+        }
+        let mut matching: Vec<_> = self
+            .calls
+            .iter()
+            .filter(|(pattern, _)| matches_pattern(pattern, call))
+            .map(|(pattern, caps)| (literal_len(pattern), pattern.as_str(), caps))
+            .collect();
+        // Stable, so equally specific patterns stay in name order.
+        matching.sort_by_key(|(len, ..)| std::cmp::Reverse(*len));
+        match matching[..] {
+            [(a_len, a, _), (b_len, b, _), ..] if a_len == b_len => Err((a, b)),
+            [(.., caps), ..] => Ok(Some(caps)),
+            [] => Ok(None),
+        }
+    }
+}
+
+/// Characters in a pattern that are not `*`: the more, the more specific.
+fn literal_len(pattern: &str) -> usize {
+    pattern.chars().filter(|c| *c != '*').count()
 }
 
 /// Whether `name` matches `pattern`, where each `*` stands for any run of
 /// characters, including none.
-#[cfg_attr(not(test), allow(dead_code))]
 fn matches_pattern(pattern: &str, name: &str) -> bool {
     let Some((prefix, rest)) = pattern.split_once('*') else {
         return pattern == name;
@@ -321,10 +349,20 @@ pub fn check(report: &Report, options: &CheckOptions) -> Vec<Finding> {
         }
     }
     if let Some(budget) = options.budget {
-        let wildcard = budget.calls.get("*");
         for m in &report.measurements {
-            let Some(caps) = budget.calls.get(&m.name).or(wildcard) else {
-                continue;
+            let caps = match budget.caps_for(&m.name) {
+                Ok(Some(caps)) => caps,
+                Ok(None) => continue,
+                Err((a, b)) => {
+                    out.push(finding(
+                        FindingKind::Failure,
+                        format!(
+                            "`{}` matches budget patterns `{a}` and `{b}` equally well; add a table for the call or make one pattern more specific",
+                            m.name
+                        ),
+                    ));
+                    continue;
+                }
             };
             if m.outcome != Outcome::Ok {
                 continue;
