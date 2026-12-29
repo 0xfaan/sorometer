@@ -274,6 +274,10 @@ pub enum ScenarioError {
     ZeroRepeat(String),
     #[error("the scenario has no calls")]
     NoCalls,
+    #[error("call `{0}`: expect_error needs the call to fail, so it can't be combined with expect = \"ok\"")]
+    ExpectErrorWithOk(String),
+    #[error("call `{0}`: expect_error is empty; give the text the failure message must contain")]
+    EmptyExpectError(String),
 }
 
 // === Loading
@@ -388,6 +392,14 @@ impl Scenario {
             }
             if call.repeat == 0 {
                 return Err(ScenarioError::ZeroRepeat(call.name.clone()));
+            }
+            if let Some(text) = &call.expect_error {
+                if call.expect == Expect::Ok {
+                    return Err(ScenarioError::ExpectErrorWithOk(call.name.clone()));
+                }
+                if text.trim().is_empty() {
+                    return Err(ScenarioError::EmptyExpectError(call.name.clone()));
+                }
             }
             check_args(format!("call `{}`", call.name), &call.args)?;
         }
