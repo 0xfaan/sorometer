@@ -108,3 +108,44 @@ impl Vault {
             .expect("set by the constructor")
     }
 }
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use soroban_sdk::{
+        testutils::Address as _,
+        token::{StellarAssetClient, TokenClient},
+    };
+
+    /// A vault over a fresh Stellar Asset Contract, with `minted` given to a
+    /// new account.
+    fn setup(env: &Env, minted: i128) -> (VaultClient<'_>, TokenClient<'_>, Address) {
+        env.mock_all_auths();
+        let admin = Address::generate(env);
+        let sac = env.register_stellar_asset_contract_v2(admin);
+        let user = Address::generate(env);
+        StellarAssetClient::new(env, &sac.address()).mint(&user, &minted);
+        let vault = VaultClient::new(env, &env.register(Vault, (sac.address(),)));
+        (vault, TokenClient::new(env, &sac.address()), user)
+    }
+
+    #[test]
+    fn deposits_and_withdraws() {
+        let env = Env::default();
+        let (vault, token, user) = setup(&env, 1_000);
+        assert_eq!(vault.token(), token.address);
+
+        assert_eq!(vault.deposit(&user, &600), 600);
+        assert_eq!(vault.deposit(&user, &100), 700);
+        assert_eq!(token.balance(&user), 300);
+        assert_eq!(token.balance(&vault.address), 700);
+
+        assert_eq!(vault.withdraw(&user, &500), 200);
+        assert_eq!(vault.balance(&user), 200);
+        assert_eq!(token.balance(&user), 800);
+
+        assert_eq!(vault.withdraw(&user, &200), 0);
+        assert_eq!(token.balance(&vault.address), 0);
+        assert_eq!(token.balance(&user), 1_000);
+    }
+}
