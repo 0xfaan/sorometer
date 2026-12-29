@@ -136,6 +136,10 @@ pub struct Call {
     pub advance_seconds: u64,
     #[serde(default)]
     pub expect: Expect,
+    /// Text the failure message must contain. Setting it implies
+    /// `expect = "error"`.
+    #[serde(default)]
+    pub expect_error: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -152,6 +156,8 @@ struct CallRaw {
     advance_seconds: Option<AdvanceSecondsInput>,
     #[serde(default)]
     expect: Expect,
+    #[serde(default)]
+    expect_error: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -186,6 +192,7 @@ impl TryFrom<CallRaw> for Call {
             repeat: raw.repeat,
             advance_seconds,
             expect: raw.expect,
+            expect_error: raw.expect_error,
         })
     }
 }
