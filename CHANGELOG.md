@@ -16,6 +16,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - `sorometer compare` shows each call against the baseline: the before and after value of every column with the change in tenths of a percent, calls that are new or removed, and a summary line. Improvements show as well as regressions. Library users get `render_diff`.
 - Release workflow: a `v*` tag builds `sorometer` for Linux (x86_64, arm64), macOS (Apple silicon, Intel) and Windows (x86_64) and attaches the archives and a `SHA256SUMS` file to the GitHub release.
 - Architecture overview (`docs/architecture.md`) and decision records (`docs/adr/`) for the design choices behind the runner, the report, the checks, the action and the argument syntax.
+- `examples/vault`: deposits and withdrawals of a Stellar Asset Contract token through a vault contract, so the examples measure cross-contract calls. `examples/sorometer.toml` profiles deposit, withdraw, a balance read and a refused withdrawal, and `examples/budget.toml` caps deposit and withdraw.
 
 ### Changed
 - Baseline checks suggest refreshing the baseline when a metric drops by more than twice the configured tolerance.

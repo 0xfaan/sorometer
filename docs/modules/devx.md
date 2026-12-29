@@ -12,7 +12,7 @@ CI, the docs site, the example contracts and contributor tooling.
 | `.github/workflows/malware-guard.yml`, `.github/scripts/malware-guard.sh` | Read-only scan of every pull request for known malware indicators |
 | `.github/workflows/labeler.yml`, `.github/labeler.yml` | `module:*` labels on PRs |
 | `.github/workflows/issue-module-label.yml` | `module:*` label from the issue form's Module dropdown |
-| `examples/` | `counter` and `notes` contracts, `sorometer.toml` and `budget.toml` |
+| `examples/` | `counter`, `notes` and `vault` (cross-contract calls into a token) contracts, `sorometer.toml` and `budget.toml` |
 | `book.toml`, `docs/` | The documentation site (mdBook) |
 
 ## Cut a release
