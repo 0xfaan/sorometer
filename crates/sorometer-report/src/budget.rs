@@ -955,4 +955,25 @@ instructions = 4
             .collect();
         assert_eq!(caps, ["1", "2", "3", "4"], "{f:?}");
     }
+
+    #[test]
+    fn equally_specific_patterns_fail_naming_the_call() {
+        let budget = "[calls.\"swap_*\"]\nfee = 100\n[calls.\"*_fast\"]\nfee = 100\n";
+        let f = check_budget(budget, &["swap_fast", "swap_slow", "send_fast"]);
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert_eq!(f[0].kind, FindingKind::Failure);
+        assert!(
+            f[0].message.starts_with(
+                "`swap_fast` matches budget patterns `*_fast` and `swap_*` equally well"
+            ),
+            "{f:?}"
+        );
+
+        // An exact table, or a more specific pattern, settles the tie.
+        for table in ["swap_fast", "swap_f*"] {
+            let settled = format!("{budget}[calls.\"{table}\"]\nfee = 100\n");
+            let f = check_budget(&settled, &["swap_fast", "swap_slow", "send_fast"]);
+            assert!(f.is_empty(), "{f:?}");
+        }
+    }
 }
