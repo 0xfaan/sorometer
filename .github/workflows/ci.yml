@@ -125,6 +125,18 @@ jobs:
           name: sorometer-report
           path: sorometer-report.json
 
+  package:
+    name: Package the crates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # Packages each crate in dependency order and builds it from the
+      # packaged files alone, against the others packaged the same way, so a
+      # release cannot fail on a missing file or field.
+      - run: cargo package --workspace --locked
+
   docs:
     name: Documentation site
     runs-on: ubuntu-latest
