@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sorometer cost history</title>
+<style>
+  :root { --fg: #1b1f24; --muted: #59636e; --bg: #ffffff; --line: #d1d9e0; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; }
+  #status { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>sorometer cost history</h1>
+  <p class="lead">What each call in <code>examples/sorometer.toml</code> costs on every commit to <code>main</code>.</p>
+  <p id="status">Loading history.json…</p>
+  <div id="charts"></div>
+</main>
+<script>
+"use strict";
+
+// history.json is written next to this page by .github/scripts/cost-history.py.
+async function load() {
+  const status = document.getElementById("status");
+  let history;
+  try {
+    const response = await fetch("history.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    history = await response.json();
+  } catch (error) {
+    status.textContent = `Could not load history.json (${error.message}).`;
+    return;
+  }
+  const commits = history.commits || [];
+  if (commits.length === 0) {
+    status.textContent = "No commits recorded yet.";
+    return;
+  }
+  const last = commits[commits.length - 1];
+  status.textContent = `${commits.length} commits, latest ${last.sha.slice(0, 7)} on ${last.date.slice(0, 10)}.`;
+  render(commits);
+}
+
+function render(commits) {}
+
+load();
+</script>
+</body>
+</html>
