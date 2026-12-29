@@ -9,6 +9,7 @@ repository.workspace = true
 keywords.workspace = true
 categories = ["command-line-utilities", "development-tools::profiling", "development-tools::testing"]
 documentation = "https://github.com/sorocon-labs/sorometer/tree/main/docs"
+readme = "README.md"
 
 [[bin]]
 name = "sorometer"
