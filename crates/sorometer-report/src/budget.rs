@@ -214,6 +214,27 @@ impl Budget {
     }
 }
 
+/// Whether `name` matches `pattern`, where each `*` stands for any run of
+/// characters, including none.
+#[cfg_attr(not(test), allow(dead_code))]
+fn matches_pattern(pattern: &str, name: &str) -> bool {
+    let Some((prefix, rest)) = pattern.split_once('*') else {
+        return pattern == name;
+    };
+    let Some(mut name) = name.strip_prefix(prefix) else {
+        return false;
+    };
+    let (middle, suffix) = rest.rsplit_once('*').unwrap_or(("", rest));
+    // Taking the first match of each part leaves the most text for the others.
+    for part in middle.split('*') {
+        let Some(at) = name.find(part) else {
+            return false;
+        };
+        name = &name[at + part.len()..];
+    }
+    name.ends_with(suffix)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FindingKind {
     Warning,
@@ -812,5 +833,34 @@ write_entries = 10
             },
         );
         assert!(findings.is_empty(), "{findings:?}");
+    }
+
+    #[test]
+    fn patterns_match_any_run_of_characters() {
+        for (pattern, name) in [
+            ("*", ""),
+            ("*", "swap"),
+            ("swap_*", "swap_small"),
+            ("swap_*", "swap_"),
+            ("*_hop", "swap_multi_hop"),
+            ("swap_*_hop", "swap_multi_hop"),
+            ("*multi*", "swap_multi_hop"),
+            ("a*b*c", "a-b-b-c"),
+            ("vault *", "vault déposit"),
+            ("swap", "swap"),
+        ] {
+            assert!(matches_pattern(pattern, name), "{pattern} {name}");
+        }
+        for (pattern, name) in [
+            ("swap_*", "swap"),
+            ("swap_*", "my_swap_small"),
+            ("*_hop", "swap_hops"),
+            // The two ends may not share the same text.
+            ("aba*ba", "aba"),
+            ("a*b*c", "a-c-b"),
+            ("swap", "swap_small"),
+        ] {
+            assert!(!matches_pattern(pattern, name), "{pattern} {name}");
+        }
     }
 }
