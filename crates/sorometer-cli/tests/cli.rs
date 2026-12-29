@@ -378,3 +378,20 @@ fn unused_names_warn_on_stderr_without_failing() {
     );
     assert!(!stdout.contains("carol"), "{stdout}");
 }
+
+#[test]
+fn example_and_starter_scenarios_have_no_unused_names() {
+    let example = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/sorometer.toml");
+    let starter = scratch("starter").join("sorometer.toml");
+    assert!(bin()
+        .args(["init", "--force"])
+        .arg(&starter)
+        .status()
+        .unwrap()
+        .success());
+
+    for path in [example, starter] {
+        let scenario = sorometer_core::Scenario::load(&path).unwrap();
+        assert!(scenario.warnings().is_empty(), "{}", path.display());
+    }
+}
