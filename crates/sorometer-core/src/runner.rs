@@ -139,10 +139,15 @@ pub fn run(scenario: &Scenario) -> Result<Report, RunError> {
 }
 
 /// Decides whether the last run went the way the call expected. `failure` is
-/// the last run's failure message, or `None` when it succeeded.
+/// the last run's failure message, or `None` when it succeeded. With
+/// `expect_error`, only a failure whose message contains that text counts.
 fn outcome(call: &Call, failure: Option<String>) -> Outcome {
     match (call.expect, failure) {
-        (Expect::Ok, None) | (Expect::Error, Some(_)) => Outcome::Ok,
+        (Expect::Error, Some(message)) => match &call.expect_error {
+            Some(expected) if !message.contains(expected.as_str()) => Outcome::Error { message },
+            _ => Outcome::Ok,
+        },
+        (Expect::Ok, None) => Outcome::Ok,
         (Expect::Ok, Some(message)) => Outcome::Error { message },
         (Expect::Error, None) => Outcome::Error {
             message: "expected the call to fail, but it succeeded".into(),
