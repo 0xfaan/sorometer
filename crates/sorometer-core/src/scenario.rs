@@ -596,6 +596,47 @@ function = "decimals"
     }
 
     #[test]
+    fn expect_error_implies_an_expected_failure() {
+        let text = GOOD.replace(
+            "args = [\"u32:1\"]",
+            "args = [\"u32:1\"]\nexpect_error = \"Error(Contract, #3)\"",
+        );
+        let s = Scenario::parse(&text).unwrap();
+        assert_eq!(s.calls[0].expect, Expect::Error);
+        assert_eq!(
+            s.calls[0].expect_error.as_deref(),
+            Some("Error(Contract, #3)")
+        );
+        assert_eq!(s.calls[1].expect, Expect::Ok);
+        assert_eq!(s.calls[1].expect_error, None);
+
+        let explicit = text.replace("repeat = 3", "repeat = 3\nexpect = \"error\"");
+        assert_eq!(
+            Scenario::parse(&explicit).unwrap().calls[0].expect,
+            Expect::Error
+        );
+    }
+
+    #[test]
+    fn rejects_expect_error_with_expect_ok_or_empty_text() {
+        let both = err(&GOOD.replace(
+            "args = [\"u32:1\"]",
+            "args = [\"u32:1\"]\nexpect = \"ok\"\nexpect_error = \"#3\"",
+        ));
+        assert!(both.contains("call `increment`"), "{both}");
+        assert!(
+            both.contains("can't be combined with expect = \"ok\""),
+            "{both}"
+        );
+
+        let empty = err(&GOOD.replace(
+            "args = [\"u32:1\"]",
+            "args = [\"u32:1\"]\nexpect_error = \"  \"",
+        ));
+        assert!(empty.contains("expect_error is empty"), "{empty}");
+    }
+
+    #[test]
     fn requires_calls() {
         assert!(err("accounts = []\ncalls = []\n").contains("no calls"));
     }
