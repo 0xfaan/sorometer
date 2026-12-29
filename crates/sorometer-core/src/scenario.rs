@@ -715,4 +715,54 @@ wasm = "old.wasm"
             ]
         );
     }
+
+    #[test]
+    fn token_admins_and_mint_recipients_count_as_used() {
+        let text = r#"
+accounts = ["issuer", "holder"]
+
+[[tokens]]
+name = "usdc"
+admin = "issuer"
+mint = { holder = 1_000 }
+
+[[calls]]
+name = "decimals"
+contract = "usdc"
+function = "decimals"
+"#;
+        assert!(warnings(text).is_empty());
+        assert_eq!(
+            warnings(&text.replace("mint = { holder = 1_000 }", "")),
+            ["account `holder` is defined but nothing in the scenario uses it"]
+        );
+    }
+
+    #[test]
+    fn constructor_and_call_arguments_count_as_used() {
+        let text = r#"
+accounts = ["owner", "alice"]
+
+[[contracts]]
+name = "registry"
+wasm = "registry.wasm"
+
+[[contracts]]
+name = "vault"
+wasm = "vault.wasm"
+constructor = ["@registry", "address:owner"]
+
+[[calls]]
+name = "balance"
+contract = "vault"
+function = "balance"
+args = ["@alice"]
+"#;
+        assert!(warnings(text).is_empty());
+        // Text that only looks like a name is not a reference.
+        assert_eq!(
+            warnings(&text.replace("@alice", "string:@alice")),
+            ["account `alice` is defined but nothing in the scenario uses it"]
+        );
+    }
 }
