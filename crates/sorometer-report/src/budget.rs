@@ -393,12 +393,19 @@ pub fn check(report: &Report, options: &CheckOptions) -> Vec<Finding> {
             }
         }
         for call in budget.calls.keys().filter(|call| call.as_str() != "*") {
-            if report.get(call).is_none() {
-                out.push(finding(
-                    FindingKind::Warning,
-                    format!("budget names `{call}`, which the scenario does not run"),
-                ));
+            if report
+                .measurements
+                .iter()
+                .any(|m| matches_pattern(call, &m.name))
+            {
+                continue;
             }
+            let message = if call.contains('*') {
+                format!("budget pattern `{call}` matches no call in the scenario")
+            } else {
+                format!("budget names `{call}`, which the scenario does not run")
+            };
+            out.push(finding(FindingKind::Warning, message));
         }
     }
     if let Some(baseline) = options.baseline {
@@ -900,5 +907,29 @@ write_entries = 10
         ] {
             assert!(!matches_pattern(pattern, name), "{pattern} {name}");
         }
+    }
+
+    fn check_budget(budget: &str, calls: &[&str]) -> Vec<Finding> {
+        let budget = Budget::parse(budget).unwrap();
+        let r = report(calls.iter().map(|c| measurement(c, 1_000, 10)).collect());
+        check(
+            &r,
+            &CheckOptions {
+                budget: Some(&budget),
+                ..Default::default()
+            },
+        )
+    }
+
+    #[test]
+    fn a_pattern_that_matches_no_call_warns() {
+        let budget = "[calls.\"swap_*\"]\nfee = 100\n[calls.\"mint_*\"]\nfee = 100\n";
+        let f = check_budget(budget, &["swap_small"]);
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert_eq!(f[0].kind, FindingKind::Warning);
+        assert_eq!(
+            f[0].message,
+            "budget pattern `mint_*` matches no call in the scenario"
+        );
     }
 }
