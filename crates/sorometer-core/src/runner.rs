@@ -138,6 +138,18 @@ pub fn run(scenario: &Scenario) -> Result<Report, RunError> {
     })
 }
 
+/// Decides whether the last run went the way the call expected. `failure` is
+/// the last run's failure message, or `None` when it succeeded.
+fn outcome(call: &Call, failure: Option<String>) -> Outcome {
+    match (call.expect, failure) {
+        (Expect::Ok, None) | (Expect::Error, Some(_)) => Outcome::Ok,
+        (Expect::Ok, Some(message)) => Outcome::Error { message },
+        (Expect::Error, None) => Outcome::Error {
+            message: "expected the call to fail, but it succeeded".into(),
+        },
+    }
+}
+
 fn measure(
     env: &Env,
     call: &Call,
@@ -178,13 +190,7 @@ fn measure(
             Err(e) => Some(panic_message(e)),
         };
     }
-    let outcome = match (call.expect, failure) {
-        (Expect::Ok, None) | (Expect::Error, Some(_)) => Outcome::Ok,
-        (Expect::Ok, Some(message)) => Outcome::Error { message },
-        (Expect::Error, None) => Outcome::Error {
-            message: "expected the call to fail, but it succeeded".into(),
-        },
-    };
+    let outcome = outcome(call, failure);
 
     let estimate = env.cost_estimate();
     let (resources, fee) =
