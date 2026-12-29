@@ -9,6 +9,7 @@ repository.workspace = true
 keywords.workspace = true
 categories = ["development-tools::profiling", "development-tools::testing"]
 documentation = "https://docs.rs/sorometer-core"
+readme = "README.md"
 
 [dependencies]
 sorometer-report.workspace = true
