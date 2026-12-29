@@ -79,3 +79,17 @@ name = "vault withdraw"
 contract = "vault"
 function = "withdraw"
 args = ["@alice", "i128:400_000_000"]
+
+[[calls]]
+name = "vault balance"
+contract = "vault"
+function = "balance"
+args = ["@alice"]
+
+# Refused by the vault before it calls the token: Error(Contract, #2).
+[[calls]]
+name = "vault withdraw too much"
+contract = "vault"
+function = "withdraw"
+args = ["@alice", "i128:1_000_000_000"]
+expect = "error"
