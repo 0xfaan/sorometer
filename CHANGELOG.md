@@ -5,6 +5,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- `Measurement.elapsed_ms` records wall-clock milliseconds for each measured call in JSON reports (with `#[serde(default)]` so older reports still load), and `--time` shows a `Time (ms)` column in table and Markdown output. Excluded from `METRICS`, budgets, and baseline checks. Library users get `RenderOptions`, `render_with_options`, and `render_diff_with_options`.
 - `advance_seconds` accepts durations such as `"2h"` or `"1d 12h"` as well as a number of seconds.
 - `sorometer compare --budget <file>` applies a budget file to two saved reports, like `run --budget`.
 - Without `-c`, `sorometer run` looks for `sorometer.toml` in the current directory and each parent up to the repository root, and prints which file it used.
