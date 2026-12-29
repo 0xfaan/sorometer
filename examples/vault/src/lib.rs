@@ -11,6 +11,8 @@ use soroban_sdk::{contract, contracterror, contractimpl, contracttype, token, Ad
 pub enum Error {
     /// Amounts must be positive.
     InvalidAmount = 1,
+    /// The withdrawal is more than the account has in the vault.
+    InsufficientBalance = 2,
 }
 
 #[contracttype]
@@ -45,6 +47,29 @@ impl Vault {
             .persistent()
             .set(&DataKey::Balance(from), &balance);
         Ok(balance)
+    }
+
+    /// Sends `amount` of the token from the vault back to `to` and returns
+    /// `to`'s remaining balance in the vault.
+    pub fn withdraw(env: Env, to: Address, amount: i128) -> Result<i128, Error> {
+        to.require_auth();
+        if amount <= 0 {
+            return Err(Error::InvalidAmount);
+        }
+        let balance = Self::balance(env.clone(), to.clone());
+        if amount > balance {
+            return Err(Error::InsufficientBalance);
+        }
+        let remaining = balance - amount;
+        let key = DataKey::Balance(to.clone());
+        if remaining == 0 {
+            env.storage().persistent().remove(&key);
+        } else {
+            env.storage().persistent().set(&key, &remaining);
+        }
+        let vault = env.current_contract_address();
+        token::Client::new(&env, &Self::token(env.clone())).transfer(&vault, &to, &amount);
+        Ok(remaining)
     }
 
     /// What `of` has deposited and not yet withdrawn.
