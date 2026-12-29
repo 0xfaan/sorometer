@@ -314,6 +314,43 @@ impl Scenario {
         self.root.join(&contract.wasm)
     }
 
+    /// One warning for each account, token or contract that nothing in the
+    /// scenario refers to. Expects a validated scenario, which `load` and
+    /// `parse` return.
+    pub fn warnings(&self) -> Vec<String> {
+        let used = self.referenced_names();
+        let accounts = self.accounts.iter().map(|name| ("account", name));
+        let tokens = self.tokens.iter().map(|t| ("token", &t.name));
+        let contracts = self.contracts.iter().map(|c| ("contract", &c.name));
+        accounts
+            .chain(tokens)
+            .chain(contracts)
+            .filter(|(_, name)| !used.contains(*name))
+            .map(|(kind, name)| {
+                format!("{kind} `{name}` is defined but nothing in the scenario uses it")
+            })
+            .collect()
+    }
+
+    /// Names used as a call's contract, an `@name` argument, a token admin or
+    /// a mint recipient.
+    fn referenced_names(&self) -> HashSet<String> {
+        let mut used = HashSet::new();
+        for token in &self.tokens {
+            used.insert(token.admin.clone());
+            used.extend(token.mint.keys().cloned());
+        }
+        used.extend(self.calls.iter().map(|call| call.contract.clone()));
+        let constructor_args = self.contracts.iter().flat_map(|c| &c.constructor);
+        let call_args = self.calls.iter().flat_map(|c| &c.args);
+        for text in constructor_args.chain(call_args) {
+            if let Ok(Arg::Address(name)) = parse_arg(text) {
+                used.insert(name);
+            }
+        }
+        used
+    }
+
     fn validate(&self) -> Result<(), ScenarioError> {
         if self.calls.is_empty() {
             return Err(ScenarioError::NoCalls);
