@@ -11,6 +11,12 @@
   h1 { font-size: 22px; margin: 0 0 4px; }
   p.lead { color: var(--muted); margin: 0 0 24px; }
   #status { color: var(--muted); }
+  section { margin-top: 32px; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  svg text { fill: var(--muted); font-size: 11px; }
+  svg .grid { stroke: var(--line); }
+  svg .series { fill: none; stroke-width: 2; }
 </style>
 </head>
 <body>
@@ -45,7 +51,73 @@ async function load() {
   render(commits);
 }
 
-function render(commits) {}
+const SVG = "http://www.w3.org/2000/svg";
+const COLORS = ["#2a6fdb", "#e5533d", "#1f9d55", "#a24bd6", "#d98a00",
+                "#0f9fb3", "#d6457a", "#6b7c2e", "#7a5c3a", "#56606b"];
+const W = 1000, H = 300, PAD = { left: 80, right: 16, top: 12, bottom: 28 };
+
+function el(name, attrs, parent) {
+  const node = document.createElementNS(SVG, name);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+// Call names in the order they first appear, so colours stay put as calls
+// are added.
+function callNames(commits) {
+  const names = [];
+  for (const commit of commits)
+    for (const name of Object.keys(commit.calls))
+      if (!names.includes(name)) names.push(name);
+  return names;
+}
+
+// A round step giving about five gridlines up to `max`.
+function niceStep(max) {
+  const raw = max / 5;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  return [1, 2, 5, 10].map(m => m * power).find(step => step >= raw);
+}
+
+function chart(title, metric, commits, names) {
+  const section = document.createElement("section");
+  const heading = document.createElement("h2");
+  heading.textContent = title;
+  section.appendChild(heading);
+
+  const values = commits.flatMap(c => names.map(n => c.calls[n]?.[metric] ?? 0));
+  const step = niceStep(Math.max(1, ...values));
+  const top = Math.ceil(Math.max(1, ...values) / step) * step;
+  const x = i => PAD.left + (commits.length === 1 ? (W - PAD.left - PAD.right) / 2
+                                                  : i * (W - PAD.left - PAD.right) / (commits.length - 1));
+  const y = v => H - PAD.bottom - v / top * (H - PAD.top - PAD.bottom);
+
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title }, section);
+  for (let v = 0; v <= top; v += step) {
+    el("line", { class: "grid", x1: PAD.left, x2: W - PAD.right, y1: y(v), y2: y(v) }, svg);
+    el("text", { x: PAD.left - 8, y: y(v) + 4, "text-anchor": "end" }, svg)
+      .textContent = v.toLocaleString("en");
+  }
+  names.forEach((name, n) => {
+    // Break the line where a call failed or was not in the scenario yet.
+    let d = "", pen = false;
+    commits.forEach((commit, i) => {
+      const value = commit.calls[name]?.[metric];
+      if (value == null) { pen = false; return; }
+      d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(value).toFixed(1)}`;
+      pen = true;
+    });
+    if (d) el("path", { class: "series", d, stroke: COLORS[n % COLORS.length] }, svg);
+  });
+  return section;
+}
+
+function render(commits) {
+  const names = callNames(commits);
+  const charts = document.getElementById("charts");
+  charts.appendChild(chart("CPU instructions", "instructions", commits, names));
+}
 
 load();
 </script>
