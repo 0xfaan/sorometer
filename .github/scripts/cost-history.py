@@ -15,11 +15,20 @@ Uses only the Python standard library.
 import argparse
 import json
 import pathlib
+import sys
+
+# The report format this script understands (sorometer_report::Report::VERSION).
+REPORT_VERSION = 1
 
 
 def entry(report, sha, date, subject):
     calls = {}
     for m in report["measurements"]:
+        # A failed call's numbers describe whatever ran before it failed, so
+        # it is recorded without values and leaves a gap in its line.
+        if m["outcome"]["status"] != "ok":
+            calls[m["name"]] = None
+            continue
         calls[m["name"]] = {
             "instructions": m["resources"]["instructions"],
             "fee": m["fee"]["total"],
@@ -38,6 +47,11 @@ def main():
     args = parser.parse_args()
 
     report = json.loads(args.report.read_text())
+    if report.get("version") != REPORT_VERSION:
+        sys.exit(
+            f"{args.report}: report format {report.get('version')} is not "
+            f"{REPORT_VERSION}; update {pathlib.Path(__file__).name}"
+        )
     history = {"commits": []}
     if args.history.exists():
         history = json.loads(args.history.read_text())
