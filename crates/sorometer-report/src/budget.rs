@@ -932,4 +932,27 @@ write_entries = 10
             "budget pattern `mint_*` matches no call in the scenario"
         );
     }
+
+    #[test]
+    fn exact_names_beat_patterns_and_longer_patterns_beat_shorter() {
+        // Each cap is different, so the message shows which table applied.
+        let f = check_budget(
+            r#"
+[calls."*"]
+instructions = 1
+[calls."swap_*"]
+instructions = 2
+[calls."swap_multi_*"]
+instructions = 3
+[calls.swap_multi_hop]
+instructions = 4
+"#,
+            &["deposit", "swap_small", "swap_multi_leg", "swap_multi_hop"],
+        );
+        let caps: Vec<_> = f
+            .iter()
+            .map(|f| f.message.rsplit(" ").next().unwrap())
+            .collect();
+        assert_eq!(caps, ["1", "2", "3", "4"], "{f:?}");
+    }
 }
