@@ -3,7 +3,9 @@
 //! withdrawal is a cross-contract call into the token, which instantiates a
 //! second contract and is where costs grow fastest.
 
-use soroban_sdk::{contract, contracterror, contractimpl, contracttype, token, Address, Env};
+use soroban_sdk::{
+    contract, contracterror, contractevent, contractimpl, contracttype, token, Address, Env,
+};
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -21,6 +23,22 @@ enum DataKey {
     Token,
     /// What an account has deposited and not yet withdrawn.
     Balance(Address),
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Deposited {
+    #[topic]
+    pub from: Address,
+    pub amount: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Withdrawn {
+    #[topic]
+    pub to: Address,
+    pub amount: i128,
 }
 
 #[contract]
@@ -45,7 +63,8 @@ impl Vault {
         let balance = Self::balance(env.clone(), from.clone()) + amount;
         env.storage()
             .persistent()
-            .set(&DataKey::Balance(from), &balance);
+            .set(&DataKey::Balance(from.clone()), &balance);
+        Deposited { from, amount }.publish(&env);
         Ok(balance)
     }
 
@@ -69,6 +88,7 @@ impl Vault {
         }
         let vault = env.current_contract_address();
         token::Client::new(&env, &Self::token(env.clone())).transfer(&vault, &to, &amount);
+        Withdrawn { to, amount }.publish(&env);
         Ok(remaining)
     }
 
