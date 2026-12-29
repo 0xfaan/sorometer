@@ -901,7 +901,7 @@ write_entries = 10
             ("swap_*", "my_swap_small"),
             ("*_hop", "swap_hops"),
             // The two ends may not share the same text.
-            ("aba*ba", "aba"),
+            ("one*one", "one"),
             ("a*b*c", "a-c-b"),
             ("swap", "swap_small"),
         ] {
