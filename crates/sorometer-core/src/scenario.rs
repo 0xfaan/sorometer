@@ -687,4 +687,32 @@ function = "decimals"
             PathBuf::from("bench").join("counter.wasm")
         );
     }
+
+    fn warnings(text: &str) -> Vec<String> {
+        Scenario::parse(text).unwrap().warnings()
+    }
+
+    #[test]
+    fn warns_about_each_unused_name_and_its_kind() {
+        assert!(warnings(GOOD).is_empty());
+
+        let extra = GOOD.replace("\"bob\"]", "\"bob\", \"carol\"]")
+            + r#"
+[[tokens]]
+name = "eurc"
+admin = "alice"
+
+[[contracts]]
+name = "old"
+wasm = "old.wasm"
+"#;
+        assert_eq!(
+            warnings(&extra),
+            [
+                "account `carol` is defined but nothing in the scenario uses it",
+                "token `eurc` is defined but nothing in the scenario uses it",
+                "contract `old` is defined but nothing in the scenario uses it",
+            ]
+        );
+    }
 }
