@@ -154,8 +154,9 @@ struct CallRaw {
     repeat: u32,
     #[serde(default)]
     advance_seconds: Option<AdvanceSecondsInput>,
+    /// `None` when the key is left out, so `expect_error` can imply an error.
     #[serde(default)]
-    expect: Expect,
+    expect: Option<Expect>,
     #[serde(default)]
     expect_error: Option<String>,
 }
@@ -191,7 +192,11 @@ impl TryFrom<CallRaw> for Call {
             args: raw.args,
             repeat: raw.repeat,
             advance_seconds,
-            expect: raw.expect,
+            expect: raw.expect.unwrap_or(if raw.expect_error.is_some() {
+                Expect::Error
+            } else {
+                Expect::Ok
+            }),
             expect_error: raw.expect_error,
         })
     }
