@@ -18,6 +18,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 - Architecture overview (`docs/architecture.md`) and decision records (`docs/adr/`) for the design choices behind the runner, the report, the checks, the action and the argument syntax.
 
 ### Changed
+- The GitHub Action downloads and SHA-256-verifies the prebuilt release binary for the runner's OS and architecture when run from a release tag (`v*`), falling back to `cargo install` when unavailable.
 - Baseline checks suggest refreshing the baseline when a metric drops by more than twice the configured tolerance.
 - `sorometer --version` names the soroban-sdk it was built with: `sorometer 0.1.0 (soroban-sdk 30.0.0)`.
 - A baseline written by a newer sorometer, in a report format this version does not know, is refused with exit code 2 and a message saying which format it is, instead of being read with fields ignored. Library users get `Report::from_json` and `ReportError`.
