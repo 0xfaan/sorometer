@@ -25,6 +25,18 @@
 | `calls.repeat` | integer, at least 1 | `1` | Run this many times and measure the last run |
 | `calls.advance_seconds` | integer or duration | `0` | Move the clock forward before each run (and the sequence by one ledger per five seconds); durations accept `s`, `m`, `h` and `d`, e.g. `"1d 12h"` |
 | `calls.expect` | `"ok"` or `"error"` | `"ok"` | With `"error"`, the call must fail and its failure path is measured |
+| `calls.expect_error` | text | none | The failure message must contain this text, for example `"Error(Contract, #3)"`; any other failure, or a success, is reported as an error. Implies `expect = "error"` and can't be combined with `expect = "ok"` |
+
+`expect = "error"` alone accepts any failure, so a call that starts failing for another reason (a typo in an argument, a missing balance) still passes and measures the wrong path. Pin the failure you mean with `expect_error`:
+
+```toml
+[[calls]]
+name = "withdraw too much"
+contract = "vault"
+function = "withdraw"
+args = ["@alice", "i128:1_000_000"]
+expect_error = "Error(Contract, #3)"
+```
 
 Names are shared between accounts, tokens and contracts, so each must be unique. Calls run in order on one ledger: later calls see what earlier calls wrote. Authorization is mocked, so every `require_auth` passes.
 
