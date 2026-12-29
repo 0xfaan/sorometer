@@ -373,6 +373,61 @@ args = ["@bob", "@alice", "i128:1"]
     }
 
     #[test]
+    fn expect_error_accepts_only_the_named_failure() {
+        // The Stellar Asset Contract fails an overdraw with #10 and a negative
+        // amount with #8.
+        let scenario = Scenario::parse(
+            r#"
+accounts = ["alice", "bob"]
+
+[[tokens]]
+name = "usdc"
+admin = "alice"
+mint = { alice = 100 }
+
+[[calls]]
+name = "expected"
+contract = "usdc"
+function = "transfer"
+args = ["@bob", "@alice", "i128:1_000"]
+expect_error = "Error(Contract, #10)"
+
+[[calls]]
+name = "different"
+contract = "usdc"
+function = "transfer"
+args = ["@alice", "@bob", "i128:-1"]
+expect_error = "Error(Contract, #10)"
+
+[[calls]]
+name = "succeeds"
+contract = "usdc"
+function = "transfer"
+args = ["@alice", "@bob", "i128:1"]
+expect_error = "Error(Contract, #10)"
+"#,
+        )
+        .unwrap();
+        let report = run(&scenario).unwrap();
+        assert_eq!(report.get("expected").unwrap().outcome, Outcome::Ok);
+
+        let Outcome::Error { message } = &report.get("different").unwrap().outcome else {
+            panic!("a different failure must not pass");
+        };
+        assert!(
+            message.contains("expected a failure containing `Error(Contract, #10)`"),
+            "{message}"
+        );
+        assert!(message.contains("Error(Contract, #8)"), "{message}");
+
+        let Outcome::Error { message } = &report.get("succeeds").unwrap().outcome else {
+            panic!("a success must not pass");
+        };
+        assert!(message.contains("but the call succeeded"), "{message}");
+        assert!(message.contains("`Error(Contract, #10)`"), "{message}");
+    }
+
+    #[test]
     fn clock_overflow_is_an_error_not_a_panic() {
         let scenario = |advance: u64, repeat: u32| {
             Scenario::parse(&format!(
